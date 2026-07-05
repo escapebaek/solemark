@@ -404,7 +404,7 @@ export default function HomePage() {
       )}
 
       {showExplore && (
-        <ExploreModal userShoes={shoes} onClose={() => setShowExplore(false)} />
+        <ExploreModal userShoes={shoes} onClose={() => setShowExplore(false)} onAdded={loadShoes} />
       )}
 
       {pendingChanges.length > 0 && (
