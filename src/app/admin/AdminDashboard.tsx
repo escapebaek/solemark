@@ -72,6 +72,11 @@ export default function AdminDashboard() {
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
 
+  // Colorway add modal
+  const [addingColorway, setAddingColorway] = useState(false)
+  const [cwForm, setCwForm] = useState({ brand: '', model: '', color: '', image_url: '' })
+  const [cwSaving, setCwSaving] = useState(false)
+
   const loadAll = useCallback(async () => {
     setLoading(true)
     const [s, c, r, co] = await Promise.all([
@@ -169,6 +174,30 @@ export default function AdminDashboard() {
     const { error } = await supabase.from('shoe_colorways').delete().eq('id', id)
     if (!error) setColorways(prev => prev.filter(c => c.id !== id))
     setDeleteConfirm(null)
+  }
+
+  function openAddColorway(brand = '', model = '') {
+    setCwForm({ brand, model, color: '', image_url: '' })
+    setAddingColorway(true)
+  }
+
+  async function saveColorway() {
+    if (!cwForm.brand.trim() || !cwForm.model.trim() || !cwForm.color.trim()) return
+    setCwSaving(true)
+    const payload = {
+      brand: cwForm.brand.trim(),
+      model: cwForm.model.trim(),
+      color: cwForm.color.trim(),
+      image_url: cwForm.image_url.trim() || null,
+    }
+    const { data, error } = await supabase.from('shoe_colorways').insert(payload).select()
+    if (!error && data?.[0]) {
+      setColorways(prev => [...prev, data[0] as Colorway].sort((a, b) =>
+        a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model)
+      ))
+    }
+    setCwSaving(false)
+    setAddingColorway(false)
   }
 
   async function deleteRating(shoe_ref: string, user_id: string) {
@@ -269,6 +298,8 @@ export default function AdminDashboard() {
         ) : activeTab === 'colorways' ? (
           <ColorwaysTab
             colorways={colorways}
+            shoes={shoes}
+            onAdd={openAddColorway}
             onDelete={id => setDeleteConfirm(`colorway:${id}`)}
             deleteConfirm={deleteConfirm}
             onConfirmDelete={id => deleteColorway(id)}
@@ -295,6 +326,100 @@ export default function AdminDashboard() {
           />
         )}
       </main>
+
+      {/* Add Colorway Modal */}
+      {addingColorway && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-sm shadow-xl overflow-hidden">
+            <div className="border-b border-[var(--border)] px-5 py-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Add Colorway</h2>
+              <button onClick={() => setAddingColorway(false)} className="text-[var(--stone)] hover:text-[var(--ink)]">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-3">
+              {/* Shoe picker — select from existing community shoes or type manually */}
+              <FormRow label="Shoe (quick pick)">
+                <select
+                  onChange={e => {
+                    const val = e.target.value
+                    if (!val) return
+                    const [brand, ...rest] = val.split('||')
+                    setCwForm(f => ({ ...f, brand, model: rest.join('||') }))
+                  }}
+                  className="admin-input"
+                  defaultValue=""
+                >
+                  <option value="">— 목록에서 선택 —</option>
+                  {shoes.map(s => (
+                    <option key={s.id} value={`${s.brand}||${s.model}`}>
+                      {s.brand} {s.model}
+                    </option>
+                  ))}
+                </select>
+              </FormRow>
+
+              <div className="grid grid-cols-2 gap-3">
+                <FormRow label="Brand *">
+                  <input
+                    value={cwForm.brand}
+                    onChange={e => setCwForm(f => ({ ...f, brand: e.target.value }))}
+                    placeholder="Nike"
+                    className="admin-input"
+                  />
+                </FormRow>
+                <FormRow label="Model *">
+                  <input
+                    value={cwForm.model}
+                    onChange={e => setCwForm(f => ({ ...f, model: e.target.value }))}
+                    placeholder="Zoom Fly 6"
+                    className="admin-input"
+                  />
+                </FormRow>
+              </div>
+
+              <FormRow label="Color *">
+                <input
+                  value={cwForm.color}
+                  onChange={e => setCwForm(f => ({ ...f, color: e.target.value }))}
+                  placeholder="e.g. Volt / Black"
+                  className="admin-input"
+                />
+              </FormRow>
+
+              <FormRow label="Image URL">
+                <input
+                  value={cwForm.image_url}
+                  onChange={e => setCwForm(f => ({ ...f, image_url: e.target.value }))}
+                  placeholder="https://..."
+                  className="admin-input"
+                />
+              </FormRow>
+
+              {cwForm.image_url && (
+                <div className="relative h-32 w-full bg-[var(--bg-subtle)] rounded-sm overflow-hidden">
+                  <Image src={cwForm.image_url} alt="preview" fill className="object-contain p-2" />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--border)] px-5 py-4 flex gap-2">
+              <button
+                onClick={saveColorway}
+                disabled={cwSaving || !cwForm.brand.trim() || !cwForm.model.trim() || !cwForm.color.trim()}
+                className="btn-primary flex-1 py-2.5 text-xs disabled:opacity-40"
+              >
+                <Save size={13} />
+                {cwSaving ? 'Saving...' : 'Save Colorway'}
+              </button>
+              <button onClick={() => setAddingColorway(false)} className="btn-secondary flex-1 py-2.5 text-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit / Add Modal */}
       {(isAdding || editTarget) && (
@@ -501,50 +626,140 @@ function ShoesTab({
 }
 
 function ColorwaysTab({
-  colorways, onDelete, deleteConfirm, onConfirmDelete, onCancelDelete, fmtDate
+  colorways, shoes, onAdd, onDelete, deleteConfirm, onConfirmDelete, onCancelDelete, fmtDate
 }: {
   colorways: Colorway[]
+  shoes: CommunityShoe[]
+  onAdd: (brand?: string, model?: string) => void
   onDelete: (id: string) => void
   deleteConfirm: string | null
   onConfirmDelete: (id: string) => void
   onCancelDelete: () => void
   fmtDate: (s: string | null) => string
 }) {
+  // Group colorways by brand+model for display
+  const grouped = shoes.map(s => ({
+    shoe: s,
+    items: colorways.filter(c =>
+      c.brand.toLowerCase() === s.brand.toLowerCase() &&
+      c.model.toLowerCase() === s.model.toLowerCase()
+    ),
+  }))
+  // Also show orphan colorways (not matching any community shoe)
+  const orphans = colorways.filter(c =>
+    !shoes.some(s =>
+      s.brand.toLowerCase() === c.brand.toLowerCase() &&
+      s.model.toLowerCase() === c.model.toLowerCase()
+    )
+  )
+
   return (
-    <div className="space-y-4">
-      <p className="text-xs text-[var(--stone)]">{colorways.length}개의 컬러웨이가 등록되어 있습니다.</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {colorways.map(cw => (
-          <div key={cw.id} className="luxury-card p-3 space-y-2">
-            <div className="relative h-24 bg-[var(--bg-subtle)] rounded-sm overflow-hidden">
-              {cw.image_url ? (
-                <Image src={cw.image_url} alt={cw.color} fill className="object-contain p-1" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-2xl opacity-20">👟</div>
-              )}
-            </div>
-            <div>
-              <p className="text-[0.58rem] text-[var(--stone)] uppercase tracking-wide">{cw.brand}</p>
-              <p className="text-xs font-medium truncate">{cw.model}</p>
-              <p className="text-[0.6rem] text-[var(--stone)]">{cw.color}</p>
-              <p className="text-[0.55rem] text-[var(--stone-light)]">{fmtDate(cw.created_at)}</p>
-            </div>
-            {deleteConfirm === `colorway:${cw.id}` ? (
-              <div className="flex gap-1">
-                <button onClick={() => onConfirmDelete(cw.id)} className="flex-1 text-[0.6rem] py-1 bg-red-600 text-white rounded-sm">확인</button>
-                <button onClick={onCancelDelete} className="flex-1 text-[0.6rem] py-1 border border-[var(--border)] rounded-sm">취소</button>
-              </div>
-            ) : (
-              <button
-                onClick={() => onDelete(cw.id)}
-                className="w-full flex items-center justify-center gap-1 text-[0.6rem] py-1.5 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-red-600 hover:border-red-300 transition-all"
-              >
-                <Trash2 size={10} /> Delete
-              </button>
-            )}
-          </div>
-        ))}
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-[var(--stone)]">{colorways.length}개의 컬러웨이 · {shoes.length}개 신발</p>
+        <button onClick={() => onAdd()} className="btn-primary py-2 px-3.5 text-[0.65rem]">
+          <Plus size={13} />
+          Add Colorway
+        </button>
       </div>
+
+      {/* Per-shoe sections */}
+      {grouped.map(({ shoe, items }) => (
+        <div key={shoe.id} className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <p className="text-[0.6rem] font-semibold tracking-wide text-[var(--ink)] uppercase">
+                {shoe.brand} {shoe.model}
+              </p>
+              <span className="text-[0.55rem] text-[var(--stone-light)]">{items.length}개</span>
+            </div>
+            <button
+              onClick={() => onAdd(shoe.brand, shoe.model)}
+              className="flex items-center gap-1 text-[0.6rem] px-2 py-1 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] transition-all"
+            >
+              <Plus size={10} /> Add Color
+            </button>
+          </div>
+
+          {items.length === 0 ? (
+            <p className="text-[0.65rem] text-[var(--stone-light)] pl-1">등록된 컬러웨이 없음</p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+              {items.map(cw => (
+                <ColorwayCard
+                  key={cw.id}
+                  cw={cw}
+                  deleteConfirm={deleteConfirm}
+                  onDelete={onDelete}
+                  onConfirmDelete={onConfirmDelete}
+                  onCancelDelete={onCancelDelete}
+                  fmtDate={fmtDate}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {/* Orphan colorways */}
+      {orphans.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[0.6rem] font-semibold tracking-wide text-[var(--stone)] uppercase">기타 (미분류)</p>
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+            {orphans.map(cw => (
+              <ColorwayCard
+                key={cw.id}
+                cw={cw}
+                deleteConfirm={deleteConfirm}
+                onDelete={onDelete}
+                onConfirmDelete={onConfirmDelete}
+                onCancelDelete={onCancelDelete}
+                fmtDate={fmtDate}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ColorwayCard({
+  cw, deleteConfirm, onDelete, onConfirmDelete, onCancelDelete, fmtDate
+}: {
+  cw: Colorway
+  deleteConfirm: string | null
+  onDelete: (id: string) => void
+  onConfirmDelete: (id: string) => void
+  onCancelDelete: () => void
+  fmtDate: (s: string | null) => string
+}) {
+  return (
+    <div className="luxury-card p-2 space-y-1.5">
+      <div className="relative h-16 bg-[var(--bg-subtle)] rounded-sm overflow-hidden">
+        {cw.image_url ? (
+          <Image src={cw.image_url} alt={cw.color} fill className="object-contain p-1" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-lg opacity-20">👟</div>
+        )}
+      </div>
+      <div>
+        <p className="text-[0.6rem] font-medium truncate">{cw.color}</p>
+        <p className="text-[0.55rem] text-[var(--stone-light)]">{fmtDate(cw.created_at)}</p>
+      </div>
+      {deleteConfirm === `colorway:${cw.id}` ? (
+        <div className="flex gap-1">
+          <button onClick={() => onConfirmDelete(cw.id)} className="flex-1 text-[0.55rem] py-1 bg-red-600 text-white rounded-sm">확인</button>
+          <button onClick={onCancelDelete} className="flex-1 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm">취소</button>
+        </div>
+      ) : (
+        <button
+          onClick={() => onDelete(cw.id)}
+          className="w-full flex items-center justify-center gap-1 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-red-600 hover:border-red-300 transition-all"
+        >
+          <Trash2 size={9} /> Del
+        </button>
+      )}
     </div>
   )
 }
