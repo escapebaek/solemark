@@ -220,7 +220,7 @@ export default function HomePage() {
               <Link
                 href="/admin"
                 title="Admin Panel"
-                className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
+                className="btn-secondary btn-compact p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
               >
                 <ShieldCheck size={13} />
                 <span className="hidden sm:inline">Admin</span>
@@ -230,7 +230,7 @@ export default function HomePage() {
             <button
               onClick={() => setShowExplore(true)}
               title="Explore community shoes"
-              className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
+              className="btn-secondary btn-compact p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
             >
               <Search size={13} />
               <span className="hidden sm:inline">Explore</span>
@@ -240,7 +240,7 @@ export default function HomePage() {
               <button
                 onClick={() => setShowSummary(true)}
                 title="Running Summary"
-                className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
+                className="btn-secondary btn-compact p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
               >
                 <PieChart size={13} />
                 <span className="hidden sm:inline">Summarize</span>
@@ -249,7 +249,7 @@ export default function HomePage() {
 
             <button
               onClick={() => setShowAdd(true)}
-              className="btn-primary p-2 sm:py-2 sm:px-4 text-[0.65rem]"
+              className="btn-primary btn-compact p-2 sm:py-2 sm:px-4 text-[0.65rem]"
             >
               <Plus size={13} />
               <span className="hidden sm:inline">Add Shoe</span>

@@ -18,6 +18,8 @@
 
 * { box-sizing: border-box; }
 
+html { overflow-x: hidden; }
+
 body {
   background-color: var(--bg);
   color: var(--ink);
@@ -116,8 +118,8 @@ body {
 .input-luxury:focus { border-color: var(--ink); }
 .input-luxury::placeholder { color: var(--stone-light); }
 
-/* Ensure tap targets meet 44px minimum */
-.btn-primary, .btn-secondary {
+/* Ensure tap targets meet 44px minimum — except compact header icons */
+.btn-primary:not(.btn-compact), .btn-secondary:not(.btn-compact) {
   min-height: 44px;
 }
 
