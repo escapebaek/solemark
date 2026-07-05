@@ -128,6 +128,19 @@ body {
 
 .retired-overlay { opacity: 0.45; }
 
+.admin-input {
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+  outline: none;
+  font-size: 0.8rem;
+  transition: border-color 0.15s;
+}
+.admin-input:focus { border-color: var(--ink); }
+.admin-input::placeholder { color: var(--stone-light); }
+
 /* ── Capacitor / iOS safe area ──────────────────────────────────────────────
    env() returns 0 on web — no visual effect there. On iOS WebView with
    viewport-fit=cover these push content away from the notch and home bar. */

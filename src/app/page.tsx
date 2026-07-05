@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, LogOut, PieChart, GripVertical, Check, Search } from 'lucide-react'
+import { Plus, LogOut, PieChart, GripVertical, Check, Search, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
 import {
   DndContext,
   DragEndEvent,
@@ -40,6 +41,9 @@ export default function HomePage() {
   const [ratingMap, setRatingMap] = useState<Record<string, { avg: number; count: number }>>({})
   const [userId, setUserId] = useState('')
   const [userEmail, setUserEmail] = useState('')
+  const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? 'escapebaek@gmail.com,gptbaboya@gmail.com')
+    .split(',').map(e => e.trim())
+  const isAdmin = ADMIN_EMAILS.includes(userEmail)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [isLocked, setIsLocked] = useState(true)
 
@@ -189,6 +193,17 @@ export default function HomePage() {
                 <span className="text-[var(--ink)] font-bold">{totalMileage.toFixed(0)}</span>
               </div>
             </div>
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                title="Admin Panel"
+                className="btn-secondary py-2 px-3.5 text-[0.65rem]"
+              >
+                <ShieldCheck size={13} />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
 
             <button
               onClick={() => setShowExplore(true)}
