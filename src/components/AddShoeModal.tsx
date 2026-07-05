@@ -193,7 +193,7 @@ export default function AddShoeModal({ onClose, onAdded }: AddShoeModalProps) {
         .from('shoe_colorways')
         .insert({
           brand: selected.brand || brand,
-          model: selected.name || selected.model || model,
+          model: selected.model || model,
           color: newColorName.trim(),
           image_url: colorwayImageUrl,
           created_by: user.id,
@@ -228,7 +228,7 @@ export default function AddShoeModal({ onClose, onAdded }: AddShoeModalProps) {
   function selectSneaker(result: SneakerSearchResult) {
     setSelected(result)
     setBrand(result.brand || '')
-    setModel(result.name || result.model || '')
+    setModel(result.model || result.name || '')
     setWeight(toNum(result.weight))
     setDrop(toNum(result.drop))
     setStackHeight(toNum(result.stack_height))
@@ -249,7 +249,7 @@ export default function AddShoeModal({ onClose, onAdded }: AddShoeModalProps) {
       setImageFile(null)
     }
 
-    loadColorways(result.brand || '', result.name || result.model || '', defaultCw)
+    loadColorways(result.brand || '', result.model || '', defaultCw)
   }
 
   async function deleteColorway(id: string) {
