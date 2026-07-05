@@ -123,6 +123,23 @@ body {
   min-height: 44px;
 }
 
+/* btn-compact: icon-only header buttons — override the default padding.
+   Two-class specificity (0,2,0) beats .btn-secondary (0,1,0),
+   so this wins even outside @layer. */
+.btn-compact.btn-primary,
+.btn-compact.btn-secondary {
+  padding: 0.5rem;
+  min-height: unset;
+}
+
+@media (min-width: 640px) {
+  .btn-compact.btn-primary,
+  .btn-compact.btn-secondary {
+    padding: 0.55rem 1.5rem;
+    min-height: 44px;
+  }
+}
+
 .modal-backdrop {
   background: rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(8px);
