@@ -364,10 +364,10 @@ export default function ExploreModal({ userShoes, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-white overflow-hidden">
       {/* Header */}
-      <div className="safe-area-top border-b border-[var(--border)] bg-white">
-        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
+      <div className="safe-area-top border-b border-[var(--border)] bg-white shrink-0">
+        <div className="px-4 h-14 flex items-center gap-3">
           <button
             onClick={onClose}
             className="text-[var(--stone)] hover:text-[var(--ink)] transition-colors p-1 -ml-1"
@@ -380,108 +380,105 @@ export default function ExploreModal({ userShoes, onClose }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-col overflow-hidden flex-1">
-        {/* Search */}
-        <div className="border-b border-[var(--border)] bg-white px-4 py-2.5 max-w-2xl w-full mx-auto self-stretch">
-          <div className="flex items-center gap-2.5 border border-[var(--border)] px-3 py-2 focus-within:border-[var(--border-strong)] transition-colors">
-            <Search size={13} className="text-[var(--stone-light)] shrink-0" />
-            <input
-              type="text"
-              placeholder="Search by brand or model..."
-              value={searchText}
-              onChange={e => setSearchText(e.target.value)}
-              autoFocus
-              className="flex-1 text-sm text-[var(--ink)] placeholder:text-[var(--stone-light)] bg-transparent outline-none min-w-0"
-            />
-            {searchText && (
-              <button
-                onClick={() => setSearchText('')}
-                className="text-[var(--stone-light)] hover:text-[var(--stone)] shrink-0"
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
+      {/* Search */}
+      <div className="border-b border-[var(--border)] bg-white shrink-0 px-4 py-2.5">
+        <div className="flex items-center gap-2.5 border border-[var(--border)] px-3 py-2 focus-within:border-[var(--border-strong)] transition-colors">
+          <Search size={13} className="text-[var(--stone-light)] shrink-0" />
+          <input
+            type="text"
+            placeholder="Search by brand or model..."
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+            autoFocus
+            className="flex-1 text-sm text-[var(--ink)] placeholder:text-[var(--stone-light)] bg-transparent outline-none min-w-0"
+          />
+          {searchText && (
+            <button
+              onClick={() => setSearchText('')}
+              className="text-[var(--stone-light)] hover:text-[var(--stone)] shrink-0"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
+      </div>
 
-        {/* Filters */}
-        <div className="border-b border-[var(--border)] bg-white">
-          <div className="max-w-2xl mx-auto px-4 py-3 space-y-2.5">
-            {CATEGORY_GROUPS.map(group => (
-              <div key={group.label} className="flex items-start gap-2">
-                <span className="text-[0.55rem] tracking-[0.1em] text-[var(--stone-light)] uppercase shrink-0 w-14 pt-1">
-                  {group.label}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {group.items.map(item => {
-                    const isActive =
-                      activeFilter?.type === 'category' && activeFilter.value === item.value
-                    return (
-                      <button
-                        key={item.value}
-                        onClick={() =>
-                          toggleFilter({ type: 'category', value: item.value, label: item.label })
-                        }
-                        className={`px-2.5 py-1 text-[0.62rem] tracking-wide border rounded-sm transition-all ${
-                          isActive
-                            ? 'bg-[var(--ink)] text-white border-[var(--ink)]'
-                            : 'text-[var(--stone)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-
-            {ATTR_GROUPS.map(group => (
-              <div key={group.key} className="flex items-start gap-2">
-                <span className="text-[0.55rem] tracking-[0.1em] text-[var(--stone-light)] uppercase shrink-0 w-14 pt-1">
-                  {group.label}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {group.options.map(opt => {
-                    const isActive =
-                      activeFilter?.type === 'attr' &&
-                      activeFilter.key === group.key &&
-                      activeFilter.value === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() =>
-                          toggleFilter({
-                            type: 'attr',
-                            key: group.key,
-                            value: opt.value,
-                            label: opt.label,
-                          })
-                        }
-                        className={`px-2.5 py-1 text-[0.62rem] tracking-wide border rounded-sm transition-all ${
-                          isActive
-                            ? 'bg-[var(--ink)] text-white border-[var(--ink)]'
-                            : 'text-[var(--stone)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Results */}
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="w-5 h-5 border border-[var(--ink)] border-t-transparent rounded-full animate-spin" />
+      {/* Filters */}
+      <div className="border-b border-[var(--border)] bg-white shrink-0 px-4 py-3 space-y-2.5">
+        {CATEGORY_GROUPS.map(group => (
+          <div key={group.label} className="flex items-start gap-2 min-w-0">
+            <span className="text-[0.55rem] tracking-[0.1em] text-[var(--stone-light)] uppercase shrink-0 w-14 pt-1">
+              {group.label}
+            </span>
+            <div className="flex flex-wrap gap-1.5 min-w-0">
+              {group.items.map(item => {
+                const isActive =
+                  activeFilter?.type === 'category' && activeFilter.value === item.value
+                return (
+                  <button
+                    key={item.value}
+                    onClick={() =>
+                      toggleFilter({ type: 'category', value: item.value, label: item.label })
+                    }
+                    className={`px-2.5 py-1 text-[0.62rem] tracking-wide border rounded-sm transition-all ${
+                      isActive
+                        ? 'bg-[var(--ink)] text-white border-[var(--ink)]'
+                        : 'text-[var(--stone)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
             </div>
-          ) : (
-            <div className="max-w-2xl mx-auto px-4 py-4">
+          </div>
+        ))}
+
+        {ATTR_GROUPS.map(group => (
+          <div key={group.key} className="flex items-start gap-2 min-w-0">
+            <span className="text-[0.55rem] tracking-[0.1em] text-[var(--stone-light)] uppercase shrink-0 w-14 pt-1">
+              {group.label}
+            </span>
+            <div className="flex flex-wrap gap-1.5 min-w-0">
+              {group.options.map(opt => {
+                const isActive =
+                  activeFilter?.type === 'attr' &&
+                  activeFilter.key === group.key &&
+                  activeFilter.value === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() =>
+                      toggleFilter({
+                        type: 'attr',
+                        key: group.key,
+                        value: opt.value,
+                        label: opt.label,
+                      })
+                    }
+                    className={`px-2.5 py-1 text-[0.62rem] tracking-wide border rounded-sm transition-all ${
+                      isActive
+                        ? 'bg-[var(--ink)] text-white border-[var(--ink)]'
+                        : 'text-[var(--stone)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Results */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="w-5 h-5 border border-[var(--ink)] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : (
+          <div className="px-4 py-4">
               {results.length === 0 ? (
                 <p className="text-center text-xs text-[var(--stone)] py-16">
                   {searchText || activeFilter ? 'No matching shoes' : 'No shoes found'}
@@ -585,7 +582,6 @@ export default function ExploreModal({ userShoes, onClose }: Props) {
             </div>
           )}
         </div>
-      </div>
     </div>
   )
 }
