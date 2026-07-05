@@ -76,6 +76,7 @@ export default function AdminDashboard() {
   const [addingColorway, setAddingColorway] = useState(false)
   const [cwForm, setCwForm] = useState({ brand: '', model: '', color: '', image_url: '' })
   const [cwSaving, setCwSaving] = useState(false)
+  const [cwError, setCwError] = useState('')
 
   const loadAll = useCallback(async () => {
     setLoading(true)
@@ -192,20 +193,29 @@ export default function AdminDashboard() {
   async function saveColorway() {
     if (!cwForm.brand.trim() || !cwForm.model.trim() || !cwForm.color.trim()) return
     setCwSaving(true)
+    setCwError('')
+    const { data: { user } } = await supabase.auth.getUser()
     const payload = {
       brand: cwForm.brand.trim(),
       model: cwForm.model.trim(),
       color: cwForm.color.trim(),
       image_url: cwForm.image_url.trim() || null,
+      created_by: user?.id ?? null,
     }
     const { data, error } = await supabase.from('shoe_colorways').insert(payload).select()
-    if (!error && data?.[0]) {
+    if (error) {
+      setCwError(error.message)
+      setCwSaving(false)
+      return
+    }
+    if (data?.[0]) {
       setColorways(prev => [...prev, data[0] as Colorway].sort((a, b) =>
         a.brand.localeCompare(b.brand) || a.model.localeCompare(b.model)
       ))
     }
     setCwSaving(false)
     setAddingColorway(false)
+    setCwError('')
   }
 
   async function deleteRating(shoe_ref: string, user_id: string) {
@@ -341,7 +351,7 @@ export default function AdminDashboard() {
           <div className="bg-white w-full max-w-md rounded-sm shadow-xl overflow-hidden">
             <div className="border-b border-[var(--border)] px-5 py-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold">Add Colorway</h2>
-              <button onClick={() => setAddingColorway(false)} className="text-[var(--stone)] hover:text-[var(--ink)]">
+              <button onClick={() => { setAddingColorway(false); setCwError('') }} className="text-[var(--stone)] hover:text-[var(--ink)]">
                 <X size={16} />
               </button>
             </div>
@@ -412,6 +422,11 @@ export default function AdminDashboard() {
               )}
             </div>
 
+            {cwError && (
+              <p className="mx-5 mb-0 text-[0.65rem] text-[var(--danger)] border border-red-200 bg-red-50 px-3 py-2">
+                {cwError}
+              </p>
+            )}
             <div className="border-t border-[var(--border)] px-5 py-4 flex gap-2">
               <button
                 onClick={saveColorway}
@@ -421,7 +436,7 @@ export default function AdminDashboard() {
                 <Save size={13} />
                 {cwSaving ? 'Saving...' : 'Save Colorway'}
               </button>
-              <button onClick={() => setAddingColorway(false)} className="btn-secondary flex-1 py-2.5 text-xs">
+              <button onClick={() => { setAddingColorway(false); setCwError('') }} className="btn-secondary flex-1 py-2.5 text-xs">
                 Cancel
               </button>
             </div>
