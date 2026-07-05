@@ -157,6 +157,14 @@ export default function AdminDashboard() {
     if (!error) {
       setShoes(prev => prev.filter(s => s.id !== id))
       if (shoe) {
+        // Cascade: delete all colorways matching this shoe's brand+model
+        await supabase.from('shoe_colorways').delete()
+          .ilike('brand', shoe.brand)
+          .ilike('model', shoe.model)
+        setColorways(prev => prev.filter(c =>
+          !(c.brand.toLowerCase() === shoe.brand.toLowerCase() &&
+            c.model.toLowerCase() === shoe.model.toLowerCase())
+        ))
         await supabase.from('community_shoe_changes').insert({
           shoe_ref: `c-${id}`,
           change_type: 'deleted',
