@@ -170,7 +170,7 @@ export default function HomePage() {
   const activeShoe = activeId ? shoes.find(s => s.id === activeId) : null
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       {/* Header */}
       <header className="safe-area-top border-b border-[var(--border)] bg-white sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -178,7 +178,7 @@ export default function HomePage() {
             SOLEMATE
           </h1>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-2 sm:gap-5 min-w-0 shrink-0">
             <div className="hidden sm:flex items-center gap-6 text-xs">
               <div>
                 <span className="text-[var(--stone)]">Shoes </span>
