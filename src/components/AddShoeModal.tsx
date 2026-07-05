@@ -347,8 +347,49 @@ export default function AddShoeModal({ onClose, onAdded }: AddShoeModalProps) {
     }
     const hasSpecs = Object.values(specs).some(v => v !== undefined)
 
-    // Manual registration → save to community_shoes
+    // API shoe selected → upsert to community_shoes so admin can manage colorways
+    // and change notifications work for these shoes too
     let communityId: string | null = null
+    if (selected && !selected.id?.startsWith('c-')) {
+      const { data: existingApi } = await supabase
+        .from('community_shoes')
+        .select('id, weight, drop, stack_height, cushioning')
+        .ilike('brand', brand)
+        .ilike('model', model)
+        .maybeSingle()
+
+      if (existingApi) {
+        communityId = `c-${existingApi.id}`
+        const specsPatch: Record<string, string> = {}
+        if (!existingApi.weight && weight) specsPatch.weight = weight + 'g'
+        if (!existingApi.drop && drop) specsPatch.drop = drop + 'mm'
+        if (!existingApi.stack_height && stackHeight) specsPatch.stack_height = stackHeight + 'mm'
+        if (!existingApi.cushioning && selected.cushioning) specsPatch.cushioning = selected.cushioning
+        if (Object.keys(specsPatch).length > 0) {
+          await supabase.from('community_shoes').update(specsPatch).eq('id', existingApi.id)
+        }
+      } else {
+        const { data: newApiEntry } = await supabase
+          .from('community_shoes')
+          .insert({
+            brand,
+            model,
+            name: `${brand} ${model}`,
+            image_url: finalImageUrl,
+            weight: weight ? weight + 'g' : null,
+            drop: drop ? drop + 'mm' : null,
+            stack_height: stackHeight ? stackHeight + 'mm' : null,
+            description: selected.description || null,
+            cushioning: selected.cushioning || null,
+            submitted_by: user.id,
+          })
+          .select('id')
+          .single()
+        if (newApiEntry) communityId = `c-${newApiEntry.id}`
+      }
+    }
+
+    // Manual registration → save to community_shoes
     if (!selected) {
       const { data: existing } = await supabase
         .from('community_shoes')
@@ -411,7 +452,7 @@ export default function AddShoeModal({ onClose, onAdded }: AddShoeModalProps) {
       current_mileage: 0,
       is_retired: false,
       specs: hasSpecs ? specs : null,
-      sneaker_db_id: selected?.id || communityId || null,
+      sneaker_db_id: communityId || selected?.id || null,
     })
 
     if (insertErr) {
