@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, LogOut, PieChart, GripVertical, Check, Search, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
@@ -39,8 +39,8 @@ export default function HomePage() {
   const [showSummary, setShowSummary] = useState(false)
   const [showExplore, setShowExplore] = useState(false)
   const [ratingMap, setRatingMap] = useState<Record<string, { avg: number; count: number }>>({})
-  const [userId, setUserId] = useState('')
   const [userEmail, setUserEmail] = useState('')
+  const [pendingChanges, setPendingChanges] = useState<ShoeChange[]>([])
   const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? 'escapebaek@gmail.com,gptbaboya@gmail.com')
     .split(',').map(e => e.trim())
   const isAdmin = ADMIN_EMAILS.includes(userEmail)
@@ -58,7 +58,6 @@ export default function HomePage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
       setUserEmail(user.email ?? '')
-      setUserId(user.id)
       await loadShoes()
     }
     init()
@@ -107,7 +106,30 @@ export default function HomePage() {
     setShoes(loaded)
     setLoading(false)
     loadRatings(loaded)
+    checkShoeChanges(loaded)
   }
+
+  async function checkShoeChanges(loaded: Shoe[]) {
+    const refs = loaded
+      .filter(s => s.sneaker_db_id?.startsWith('c-'))
+      .map(s => s.sneaker_db_id!)
+    if (refs.length === 0) return
+
+    const dismissed: string[] = JSON.parse(localStorage.getItem('solemate_dismissed_changes') ?? '[]')
+    const { data } = await supabase
+      .from('community_shoe_changes')
+      .select('*')
+      .in('shoe_ref', refs)
+    const unseen = ((data ?? []) as ShoeChange[]).filter(c => !dismissed.includes(c.id))
+    if (unseen.length > 0) setPendingChanges(unseen)
+  }
+
+  const dismissChanges = useCallback(() => {
+    const dismissed: string[] = JSON.parse(localStorage.getItem('solemate_dismissed_changes') ?? '[]')
+    const next = [...new Set([...dismissed, ...pendingChanges.map(c => c.id)])]
+    localStorage.setItem('solemate_dismissed_changes', JSON.stringify(next))
+    setPendingChanges([])
+  }, [pendingChanges])
 
   async function loadRatings(loaded: Shoe[]) {
     if (loaded.length === 0) return
@@ -182,7 +204,7 @@ export default function HomePage() {
             SOLEMATE
           </h1>
 
-          <div className="flex items-center gap-2 sm:gap-5 min-w-0 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-5 shrink-0">
             <div className="hidden sm:flex items-center gap-6 text-xs">
               <div>
                 <span className="text-[var(--stone)]">Shoes </span>
@@ -198,7 +220,7 @@ export default function HomePage() {
               <Link
                 href="/admin"
                 title="Admin Panel"
-                className="btn-secondary py-2 px-3.5 text-[0.65rem]"
+                className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
               >
                 <ShieldCheck size={13} />
                 <span className="hidden sm:inline">Admin</span>
@@ -208,7 +230,7 @@ export default function HomePage() {
             <button
               onClick={() => setShowExplore(true)}
               title="Explore community shoes"
-              className="btn-secondary py-2 px-3.5 text-[0.65rem]"
+              className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
             >
               <Search size={13} />
               <span className="hidden sm:inline">Explore</span>
@@ -218,7 +240,7 @@ export default function HomePage() {
               <button
                 onClick={() => setShowSummary(true)}
                 title="Running Summary"
-                className="btn-secondary py-2 px-3.5 text-[0.65rem]"
+                className="btn-secondary p-2 sm:py-2 sm:px-3.5 text-[0.65rem]"
               >
                 <PieChart size={13} />
                 <span className="hidden sm:inline">Summarize</span>
@@ -227,7 +249,7 @@ export default function HomePage() {
 
             <button
               onClick={() => setShowAdd(true)}
-              className="btn-primary py-2 px-4 text-[0.65rem]"
+              className="btn-primary p-2 sm:py-2 sm:px-4 text-[0.65rem]"
             >
               <Plus size={13} />
               <span className="hidden sm:inline">Add Shoe</span>
@@ -236,7 +258,7 @@ export default function HomePage() {
             <button
               onClick={signOut}
               title={userEmail}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--stone)] hover:text-[var(--ink)] transition-colors"
+              className="p-2 flex items-center justify-center text-[var(--stone)] hover:text-[var(--ink)] transition-colors"
             >
               <LogOut size={15} />
             </button>
@@ -384,6 +406,58 @@ export default function HomePage() {
       {showExplore && (
         <ExploreModal userShoes={shoes} onClose={() => setShowExplore(false)} />
       )}
+
+      {pendingChanges.length > 0 && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4 sm:p-6">
+          <div className="bg-white w-full max-w-md rounded-sm shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--border)]">
+              <p className="text-xs font-semibold tracking-wide text-[var(--ink)]">신발 정보 변경 알림</p>
+              <p className="text-[0.65rem] text-[var(--stone)] mt-0.5">보유 중인 신발의 커뮤니티 DB 정보가 변경되었습니다.</p>
+            </div>
+            <div className="px-5 py-3 space-y-2 max-h-60 overflow-y-auto">
+              {pendingChanges.map(c => (
+                <div key={c.id} className="flex items-start gap-2.5 py-2 border-b border-[var(--border)] last:border-0">
+                  <span className={`mt-0.5 shrink-0 text-[0.55rem] font-semibold tracking-wide px-1.5 py-0.5 rounded-sm ${
+                    c.change_type === 'deleted'
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {c.change_type === 'deleted' ? '삭제' : '수정'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[var(--ink)]">
+                      {c.old_brand} {c.old_model}
+                    </p>
+                    {c.change_type === 'updated' && c.new_brand && (
+                      <p className="text-[0.65rem] text-[var(--stone)] mt-0.5">
+                        → {c.new_brand} {c.new_model}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="px-5 py-4">
+              <button onClick={dismissChanges} className="btn-primary w-full py-2.5 text-xs justify-center">
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type ShoeChange = {
+  id: string
+  shoe_ref: string
+  change_type: 'deleted' | 'updated'
+  old_brand: string
+  old_model: string
+  new_brand: string | null
+  new_model: string | null
+  changed_at: string
 }

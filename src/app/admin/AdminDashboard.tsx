@@ -128,14 +128,38 @@ export default function AdminDashboard() {
       if (!error && data?.[0]) setShoes(prev => [...prev, data[0] as CommunityShoe].sort((a, b) => a.brand.localeCompare(b.brand)))
     } else if (editTarget) {
       const { error } = await supabase.from('community_shoes').update(payload).eq('id', editTarget.id)
-      if (!error) setShoes(prev => prev.map(s => s.id === editTarget.id ? { ...s, ...payload } : s))
+      if (!error) {
+        setShoes(prev => prev.map(s => s.id === editTarget.id ? { ...s, ...payload } : s))
+        // Log brand/model changes so users see a notification
+        if (payload.brand !== editTarget.brand || payload.model !== editTarget.model) {
+          await supabase.from('community_shoe_changes').insert({
+            shoe_ref: `c-${editTarget.id}`,
+            change_type: 'updated',
+            old_brand: editTarget.brand,
+            old_model: editTarget.model,
+            new_brand: payload.brand,
+            new_model: payload.model,
+          })
+        }
+      }
     }
     closeModal()
   }
 
   async function deleteShoe(id: string) {
+    const shoe = shoes.find(s => s.id === id)
     const { error } = await supabase.from('community_shoes').delete().eq('id', id)
-    if (!error) setShoes(prev => prev.filter(s => s.id !== id))
+    if (!error) {
+      setShoes(prev => prev.filter(s => s.id !== id))
+      if (shoe) {
+        await supabase.from('community_shoe_changes').insert({
+          shoe_ref: `c-${id}`,
+          change_type: 'deleted',
+          old_brand: shoe.brand,
+          old_model: shoe.model,
+        })
+      }
+    }
     setDeleteConfirm(null)
   }
 
