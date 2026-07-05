@@ -78,6 +78,12 @@ export default function AdminDashboard() {
   const [cwSaving, setCwSaving] = useState(false)
   const [cwError, setCwError] = useState('')
 
+  // Colorway edit modal
+  const [editColorway, setEditColorway] = useState<Colorway | null>(null)
+  const [editCwForm, setEditCwForm] = useState({ color: '', image_url: '' })
+  const [editCwSaving, setEditCwSaving] = useState(false)
+  const [editCwError, setEditCwError] = useState('')
+
   const loadAll = useCallback(async () => {
     setLoading(true)
     const [s, c, r, co] = await Promise.all([
@@ -183,6 +189,31 @@ export default function AdminDashboard() {
     const { error } = await supabase.from('shoe_colorways').delete().eq('id', id)
     if (!error) setColorways(prev => prev.filter(c => c.id !== id))
     setDeleteConfirm(null)
+  }
+
+  function openEditColorway(cw: Colorway) {
+    setEditColorway(cw)
+    setEditCwForm({ color: cw.color, image_url: cw.image_url ?? '' })
+    setEditCwError('')
+  }
+
+  async function updateColorway() {
+    if (!editColorway || !editCwForm.color.trim()) return
+    setEditCwSaving(true)
+    setEditCwError('')
+    const payload = {
+      color: editCwForm.color.trim(),
+      image_url: editCwForm.image_url.trim() || null,
+    }
+    const { error } = await supabase.from('shoe_colorways').update(payload).eq('id', editColorway.id)
+    if (error) {
+      setEditCwError(error.message)
+      setEditCwSaving(false)
+      return
+    }
+    setColorways(prev => prev.map(c => c.id === editColorway.id ? { ...c, ...payload } : c))
+    setEditCwSaving(false)
+    setEditColorway(null)
   }
 
   function openAddColorway(brand = '', model = '') {
@@ -318,6 +349,7 @@ export default function AdminDashboard() {
             colorways={colorways}
             shoes={shoes}
             onAdd={openAddColorway}
+            onEdit={openEditColorway}
             onDelete={id => setDeleteConfirm(`colorway:${id}`)}
             deleteConfirm={deleteConfirm}
             onConfirmDelete={id => deleteColorway(id)}
@@ -437,6 +469,67 @@ export default function AdminDashboard() {
                 {cwSaving ? 'Saving...' : 'Save Colorway'}
               </button>
               <button onClick={() => { setAddingColorway(false); setCwError('') }} className="btn-secondary flex-1 py-2.5 text-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Colorway Modal */}
+      {editColorway && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-sm shadow-xl overflow-hidden">
+            <div className="border-b border-[var(--border)] px-5 py-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold">Edit Colorway</h2>
+                <p className="text-[0.6rem] text-[var(--stone)] mt-0.5">{editColorway.brand} {editColorway.model}</p>
+              </div>
+              <button onClick={() => setEditColorway(null)} className="text-[var(--stone)] hover:text-[var(--ink)]">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-3">
+              <FormRow label="Color *">
+                <input
+                  value={editCwForm.color}
+                  onChange={e => setEditCwForm(f => ({ ...f, color: e.target.value }))}
+                  placeholder="e.g. Volt / Black"
+                  className="admin-input"
+                  autoFocus
+                />
+              </FormRow>
+              <FormRow label="Image URL">
+                <input
+                  value={editCwForm.image_url}
+                  onChange={e => setEditCwForm(f => ({ ...f, image_url: e.target.value }))}
+                  placeholder="https://..."
+                  className="admin-input"
+                />
+              </FormRow>
+              {editCwForm.image_url && (
+                <div className="relative h-32 w-full bg-[var(--bg-subtle)] rounded-sm overflow-hidden">
+                  <Image src={editCwForm.image_url} alt="preview" fill className="object-contain p-2" />
+                </div>
+              )}
+            </div>
+
+            {editCwError && (
+              <p className="mx-5 mb-0 text-[0.65rem] text-[var(--danger)] border border-red-200 bg-red-50 px-3 py-2">
+                {editCwError}
+              </p>
+            )}
+            <div className="border-t border-[var(--border)] px-5 py-4 flex gap-2">
+              <button
+                onClick={updateColorway}
+                disabled={editCwSaving || !editCwForm.color.trim()}
+                className="btn-primary flex-1 py-2.5 text-xs disabled:opacity-40"
+              >
+                <Save size={13} />
+                {editCwSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+              <button onClick={() => setEditColorway(null)} className="btn-secondary flex-1 py-2.5 text-xs">
                 Cancel
               </button>
             </div>
@@ -649,11 +742,12 @@ function ShoesTab({
 }
 
 function ColorwaysTab({
-  colorways, shoes, onAdd, onDelete, deleteConfirm, onConfirmDelete, onCancelDelete, fmtDate
+  colorways, shoes, onAdd, onEdit, onDelete, deleteConfirm, onConfirmDelete, onCancelDelete, fmtDate
 }: {
   colorways: Colorway[]
   shoes: CommunityShoe[]
   onAdd: (brand?: string, model?: string) => void
+  onEdit: (cw: Colorway) => void
   onDelete: (id: string) => void
   deleteConfirm: string | null
   onConfirmDelete: (id: string) => void
@@ -713,6 +807,7 @@ function ColorwaysTab({
                   key={cw.id}
                   cw={cw}
                   deleteConfirm={deleteConfirm}
+                  onEdit={onEdit}
                   onDelete={onDelete}
                   onConfirmDelete={onConfirmDelete}
                   onCancelDelete={onCancelDelete}
@@ -734,6 +829,7 @@ function ColorwaysTab({
                 key={cw.id}
                 cw={cw}
                 deleteConfirm={deleteConfirm}
+                onEdit={onEdit}
                 onDelete={onDelete}
                 onConfirmDelete={onConfirmDelete}
                 onCancelDelete={onCancelDelete}
@@ -748,10 +844,11 @@ function ColorwaysTab({
 }
 
 function ColorwayCard({
-  cw, deleteConfirm, onDelete, onConfirmDelete, onCancelDelete, fmtDate
+  cw, deleteConfirm, onEdit, onDelete, onConfirmDelete, onCancelDelete, fmtDate
 }: {
   cw: Colorway
   deleteConfirm: string | null
+  onEdit: (cw: Colorway) => void
   onDelete: (id: string) => void
   onConfirmDelete: (id: string) => void
   onCancelDelete: () => void
@@ -776,12 +873,20 @@ function ColorwayCard({
           <button onClick={onCancelDelete} className="flex-1 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm">취소</button>
         </div>
       ) : (
-        <button
-          onClick={() => onDelete(cw.id)}
-          className="w-full flex items-center justify-center gap-1 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-red-600 hover:border-red-300 transition-all"
-        >
-          <Trash2 size={9} /> Del
-        </button>
+        <div className="flex gap-1">
+          <button
+            onClick={() => onEdit(cw)}
+            className="flex-1 flex items-center justify-center gap-0.5 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] transition-all"
+          >
+            <Edit2 size={9} /> Edit
+          </button>
+          <button
+            onClick={() => onDelete(cw.id)}
+            className="flex-1 flex items-center justify-center gap-0.5 text-[0.55rem] py-1 border border-[var(--border)] rounded-sm text-[var(--stone)] hover:text-red-600 hover:border-red-300 transition-all"
+          >
+            <Trash2 size={9} /> Del
+          </button>
+        </div>
       )}
     </div>
   )
