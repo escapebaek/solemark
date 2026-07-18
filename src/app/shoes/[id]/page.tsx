@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, Plus, Trash2, Archive, ExternalLink, Pencil, Database, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { recomputeShoeMileage } from '@/lib/mileage'
 import { Shoe, Run } from '@/lib/types'
 import MileageBar from '@/components/MileageBar'
 import AddRunModal from '@/components/AddRunModal'
@@ -122,10 +123,10 @@ export default function ShoeDetailPage() {
     if (!error) setShoe({ ...shoe, is_retired: !shoe.is_retired })
   }
 
-  async function deleteRun(runId: string, distance: number) {
+  async function deleteRun(runId: string) {
     const { error } = await supabase.from('runs').delete().eq('id', runId)
     if (error) return
-    await supabase.from('shoes').update({ current_mileage: Math.max(0, (shoe?.current_mileage || 0) - distance) }).eq('id', id)
+    await recomputeShoeMileage(supabase, id)
     await load()
   }
 
@@ -528,7 +529,7 @@ export default function ShoeDetailPage() {
                     {run.notes && <p className="text-xs text-[var(--stone)] truncate mt-0.5">{run.notes}</p>}
                   </div>
                   <button
-                    onClick={() => deleteRun(run.id, run.distance)}
+                    onClick={() => deleteRun(run.id)}
                     className="text-[var(--stone-light)] hover:text-[var(--danger)] transition-colors shrink-0 p-1"
                   >
                     <Trash2 size={13} />

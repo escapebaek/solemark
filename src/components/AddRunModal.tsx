@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Upload, Loader2, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { recomputeShoeMileage } from '@/lib/mileage'
 import { API_BASE } from '@/lib/api'
 import Image from 'next/image'
 
@@ -107,17 +108,16 @@ export default function AddRunModal({ shoeId, onClose, onAdded }: AddRunModalPro
       return
     }
 
-    const { data: shoe } = await supabase
-      .from('shoes')
-      .select('current_mileage')
-      .eq('id', shoeId)
-      .single()
-
-    if (shoe) {
-      await supabase.from('shoes').update({ current_mileage: (shoe.current_mileage || 0) + km }).eq('id', shoeId)
-    }
+    const { error: mileageErr } = await recomputeShoeMileage(supabase, shoeId)
 
     onAdded()
+
+    if (mileageErr) {
+      setError(`Run saved, but updating total mileage failed: ${mileageErr}`)
+      setSaving(false)
+      return
+    }
+
     onClose()
   }
 
