@@ -75,8 +75,19 @@ export default function AddRunModal({ shoeId, onClose, onAdded }: AddRunModalPro
     setSaving(true)
     setError('')
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setSaving(false); return }
+    let { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      // The access token can go stale while this tab sits open in the
+      // background for a long time (common on desktop); try refreshing
+      // once before treating the user as logged out.
+      await supabase.auth.refreshSession()
+      ;({ data: { user } } = await supabase.auth.getUser())
+    }
+    if (!user) {
+      setError('Your session has expired. Please refresh the page and sign in again.')
+      setSaving(false)
+      return
+    }
 
     let screenshotUrl: string | null = null
     if (imageFile) {
